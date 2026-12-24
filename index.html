@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>多空縱覽</title>
+<style>
+body{margin:0;font:15px/1.4 system-ui,-apple-system,"Microsoft JhengHei",sans-serif;color:#222;background:#fff}
+nav{position:sticky;top:0;display:flex;background:#fff;border-bottom:1px solid #ddd}
+nav button{flex:1;padding:12px 0;font:inherit;font-weight:600;border:0;background:none;color:#888;border-bottom:3px solid transparent}
+nav button.on{color:#222;border-bottom-color:#222}
+#t{padding:6px 10px;font-size:13px;color:#666}
+img{display:block;width:100%;height:auto}
+h2{margin:14px 10px 2px;font-size:16px}
+.n{margin:0 10px 6px;font-size:12px;color:#777}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap}
+th{font-size:12px;color:#666;font-weight:500}
+th:first-child,td:first-child{text-align:left}
+td small{color:#888;margin-left:4px}
+.u{color:#c00000}.d{color:#008000}
+.m{padding:8px 10px;color:#888}
+.w{color:#b35c00;margin-left:4px}
+footer{padding:14px 10px 24px;font-size:11px;color:#999}
+</style></head><body>
+<nav><button id="b1" class="on">多空縱覽</button><button id="b2">強弱清單</button></nav>
+<div id="t">載入中…</div>
+<div id="p1"><img id="img" alt="今日多空縱覽"></div>
+<div id="p2" hidden></div>
+<footer>資料僅供參考，不構成投資建議。</footer>
+<script>
+var b1=document.getElementById('b1'),b2=document.getElementById('b2'),p1=document.getElementById('p1'),p2=document.getElementById('p2'),t=document.getElementById('t'),last=0;
+function tab(n){b1.className=n==1?'on':'';b2.className=n==2?'on':'';p1.hidden=n!=1;p2.hidden=n!=2;}
+b1.onclick=function(){tab(1)};b2.onclick=function(){tab(2)};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function show(d){
+t.textContent='更新 '+d.updated;
+if(d.date&&d.date!=today())t.appendChild(el('span','w','（非今日資料，今天還沒更新）'));
+document.getElementById('img').src=d.image+'?v='+d.version;
+p2.textContent='';
+d.sections.forEach(function(s){
+p2.appendChild(el('h2','',s.title+(s.rows.length?'　'+s.count+' 檔'+(s.count>s.rows.length?'，列前 '+s.rows.length:''):'')));
+if(s.note)p2.appendChild(el('div','n',s.note));
+if(!s.rows.length){p2.appendChild(el('div','m',s.msg));return;}
+var tb=el('table'),h=el('tr');['股票','價格','漲跌%','量(張)'].forEach(function(x){h.appendChild(el('th','',x))});tb.appendChild(h);
+s.rows.forEach(function(r){var tr=el('tr'),c=r.dir>0?'u':r.dir<0?'d':'',a=el('td',c,r.code);a.appendChild(el('small','',r.name));
+tr.appendChild(a);tr.appendChild(el('td',c,r.close));tr.appendChild(el('td',c,r.pct));tr.appendChild(el('td','',r.vol));tb.appendChild(tr)});
+p2.appendChild(tb);if(s.msg)p2.appendChild(el('div','m',s.msg));});
+}
+function load(){last=Date.now();fetch('data.json?t='+last).then(function(r){return r.json()}).then(show).catch(function(){t.textContent='資料載入失敗，請稍後再開一次';});}
+load();
+document.addEventListener('visibilitychange',function(){if(document.visibilityState=='visible'&&Date.now()-last>30000)load();});
+window.addEventListener('pageshow',function(e){if(e.persisted)load();});
+</script></body></html>
